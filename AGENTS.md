@@ -149,15 +149,17 @@ Build a specific plugin: `yarn workspace @grafana-plugins/<name> dev`
 
 ### Prerequisites
 
-- **Node.js v24.x** (see `.nvmrc` for exact version). Use `nvm install` / `nvm use` to match.
-- **Go 1.25.7** (see `go.mod`). Pre-installed in the VM.
-- **Yarn 4.11.0** via corepack (bundled in `.yarn/releases/`). Run `corepack enable` if `yarn` is not found.
+- **Node.js v24.x** (see `.nvmrc`). `package.json` `engines` allows `>= 22 <25`, and `yarn install`/tests run fine on the VM's default Node v22. **However, the frontend dev server (`yarn start`) requires Node v24**: the built-in plugin webpack configs are loaded as `.ts` files via Node's native TypeScript support, which Node v22 lacks (fails with `ERR_UNKNOWN_FILE_EXTENSION ".ts"`).
+- **PATH gotcha**: a system Node v22 at `/exec-daemon/node` takes PATH priority over nvm, so `nvm use` alone does NOT switch the active `node`. To actually run on v24, prepend nvm's bin to PATH for the shell that runs `yarn start`: `export PATH="$HOME/.nvm/versions/node/v24.11.0/bin:$PATH"` (run `nvm install` first if v24 is missing). Verify with `node --version`.
+- **Go** (see `go.mod`, currently 1.26.x). Pre-installed in the VM.
+- **Yarn 4.x** via corepack (bundled in `.yarn/releases/`). Run `corepack enable` if `yarn` is not found.
 - **GCC** required for CGo/SQLite compilation of the backend.
 
 ### Running services
 
-- **Backend**: `make run` — builds and starts Grafana backend with hot-reload (air) on `localhost:3000`. Default login: `admin`/`admin`. First build takes ~3 minutes due to debug symbols (`-gcflags all=-N -l`); subsequent hot-reload rebuilds are faster.
-- **Frontend**: `yarn start` — starts webpack dev server that watches for changes. The backend proxies to it. First compile takes ~45s.
+- **Backend**: `make run` — builds and starts Grafana backend with hot-reload (air) on `localhost:3000`. Default login: `admin`/`admin` (skip the password-change prompt). First build takes ~3 minutes due to debug symbols (`-gcflags all=-N -l`); subsequent hot-reload rebuilds are faster. Works on the default Node v22 (it's a Go process).
+- **Frontend**: `yarn start` — starts webpack dev server that watches for changes; the backend proxies to it. First compile takes ~45s. Must run under Node v24 (see PATH gotcha above), otherwise the plugin builds fail before compilation starts.
+- Until the frontend finishes its first compile, the backend returns HTTP 500 on `/login` (no asset manifest yet); `/api/health` returns 200 regardless.
 - No external databases required — Grafana uses embedded SQLite by default.
 
 ### Testing gotchas
