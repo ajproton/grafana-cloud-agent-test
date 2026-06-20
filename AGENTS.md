@@ -150,9 +150,11 @@ Build a specific plugin: `yarn workspace @grafana-plugins/<name> dev`
 ### Prerequisites
 
 - **Node.js v24.x** (see `.nvmrc` for exact version). Use `nvm install` / `nvm use` to match.
-- **Go 1.25.7** (see `go.mod`). Pre-installed in the VM.
-- **Yarn 4.11.0** via corepack (bundled in `.yarn/releases/`). Run `corepack enable` if `yarn` is not found.
+- **Go** version per `go.mod` (currently 1.26.x). Pre-installed in the VM.
+- **Yarn** (version pinned by `packageManager` in `package.json`, bundled in `.yarn/releases/`) via corepack. Run `corepack enable` if `yarn` is not found.
 - **GCC** required for CGo/SQLite compilation of the backend.
+
+> **Node PATH gotcha (important):** The cloud VM injects `/exec-daemon` (Node v22) at the front of `PATH`, ahead of nvm. `nvm use` alone does **not** win, so commands may silently run under the wrong Node. The agent `~/.bashrc` is configured to force the nvm-selected node (`.nvmrc`) to the front of `PATH` for interactive shells, so new shells should already report `node v24`. If you spawn a non-interactive/`env -i` shell and see Node v22, prepend the nvm bin yourself: `export PATH="$HOME/.nvm/versions/node/$(cat .nvmrc)/bin:$PATH"`. tmux sessions started as login shells (`-l`) pick this up automatically.
 
 ### Running services
 
